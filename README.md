@@ -36,12 +36,41 @@ npm start              # http://localhost:3000
 - Swap models with `CUTTO_TEXT_MODEL` and `CUTTO_VIDEO_MODEL` in `.env` (Runware model ids, e.g. `openai:gpt@5.4-mini`, `bytedance:seedance@2.0-mini`).
 - Raw API responses are saved to `cache/runs/`, generated media to `public/reels/`. Both are git-ignored.
 
+## From the terminal
+
+Point it at any project folder. It reads the README, docs and manifests, works out what the product is, then runs the same research and reel.
+
+```sh
+npm run cutto -- .                 # this repo: CutTo makes an ad for itself
+npm run cutto -- ../my-app --icp 1 # skip the prompt, cut a reel for customer 1
+npm run cutto -- . --no-reel       # research only
+npm run cutto -- "A habit tracker for nurses on night shifts"
+```
+
+Reels show up at `http://localhost:3000/?replay` while `npm start` is running.
+
+## As an MCP server
+
+`src/mcp.mjs` is a stdio MCP server with two tools:
+
+- `cutto_find_customers` (`path` or `description`): live customer research, about $0.01
+- `cutto_cut_reel` (`icp`): cuts the reel, about $2
+
+This repo ships `.cursor/mcp.json`, so in Cursor just enable the `cutto` server and ask: "Find customers for this repo with CutTo, then cut a reel for #1." For other clients:
+
+```json
+{ "mcpServers": { "cutto": { "command": "node", "args": ["/path/to/cutto/src/mcp.mjs"] } } }
+```
+
 ## Code
 
 | File | What it does |
 |---|---|
 | `src/research.mjs` | Customer research: GPT-5.4 + Glasser (Apollo, Reddit, Exa) |
 | `src/reel.mjs` | Shot directing, cliché filter, video and voice generation, optional ffmpeg stitch |
+| `src/codebase.mjs` | Reads a project folder and writes the product description |
+| `src/cli.mjs` | Terminal command |
+| `src/mcp.mjs` | MCP server |
 | `src/glasser.mjs` | Glasser MCP client (search, inspect, run) |
 | `src/runware.mjs` | Runware client (text, video, speech) |
 | `src/server.mjs` | Local server and streaming API for the page |

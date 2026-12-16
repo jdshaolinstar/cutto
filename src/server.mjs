@@ -1,9 +1,10 @@
 import http from "node:http";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
 import { ROOT } from "./env.mjs";
 import { research } from "./research.mjs";
 import { makeReel } from "./reel.mjs";
+import { handle } from "./mcp.mjs";
 
 const PUBLIC = join(ROOT, "public");
 const PORT = process.env.PORT ?? 3000;
@@ -41,11 +42,21 @@ http
       const { product, icp } = await readJson(req);
       return stream(res, (log) => makeReel(product, icp, log));
     }
+    if (req.url.split("?")[0] === "/mcp") {
+      if (req.method !== "POST") return res.writeHead(405, { Allow: "POST" }).end();
+      const body = await readJson(req);
+      const replies = (await Promise.all((Array.isArray(body) ? body : [body]).map(handle))).filter(Boolean);
+      if (!replies.length) return res.writeHead(202).end();
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify(Array.isArray(body) ? replies : replies[0]));
+    }
     if (req.method === "GET" && req.url === "/api/replay") {
       const runs = join(ROOT, "cache", "runs");
       const latest = (await readdir(runs)).filter((f) => f.endsWith("_research_result.json")).sort().pop();
       const reels = join(PUBLIC, "reels");
-      const reelFiles = (await readdir(reels)).filter((f) => f.endsWith("-latest.json"));
+      const reelFiles = (await Promise.all(
+        (await readdir(reels)).filter((f) => f.endsWith("-latest.json")).map(async (f) => ({ f, t: (await stat(join(reels, f))).mtimeMs })),
+      )).sort((a, b) => b.t - a.t).map((x) => x.f);
       const data = {
         research: latest ? JSON.parse(await readFile(join(runs, latest), "utf8")) : null,
         reels: await Promise.all(reelFiles.map(async (f) => JSON.parse(await readFile(join(reels, f), "utf8")))),

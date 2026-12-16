@@ -2,8 +2,14 @@
   "name": "cutto",
   "private": true,
   "type": "module",
+  "bin": {
+    "cutto": "src/cli.mjs",
+    "cutto-mcp": "src/mcp.mjs"
+  },
   "scripts": {
     "start": "node src/server.mjs",
+    "cutto": "node src/cli.mjs",
+    "mcp": "node src/mcp.mjs",
     "research": "node src/research.mjs",
     "reel": "node src/reel.mjs"
   }

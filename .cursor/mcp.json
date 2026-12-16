@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "cutto": {
+      "url": "https://1a59-192-195-80-44.ngrok-free.app/mcp",
+      "headers": { "ngrok-skip-browser-warning": "1" }
+    },
+    "cutto-local": {
+      "url": "http://localhost:3000/mcp"
+    }
+  }
+}
