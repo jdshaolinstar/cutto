@@ -6,6 +6,9 @@ Paste a product description. CutTo finds who actually buys it using live data, t
 
 Built at the Ship an Agent hackathon, San Francisco, December 15, 2026. Track: **Runware + Glasser**.
 
+**Live demo (temporary, runs on our laptop during the event):** https://1a59-192-195-80-44.ngrok-free.app/
+Saved run, no API calls: https://1a59-192-195-80-44.ngrok-free.app/?replay
+
 ## How it works
 
 1. **Guess** 3 customer types from the description (GPT-5.4 on Runware).
