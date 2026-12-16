@@ -51,15 +51,18 @@ Reels show up at `http://localhost:3000/?replay` while `npm start` is running.
 
 ## As an MCP server
 
-`src/mcp.mjs` is a stdio MCP server with two tools:
+Remote (temporary, while our laptop is up): `https://1a59-192-195-80-44.ngrok-free.app/mcp`
+Local fallback: `http://localhost:3000/mcp` (after `npm start`), or stdio with `node src/mcp.mjs`.
+
+Two tools:
 
 - `cutto_find_customers` (`path` or `description`): live customer research, about $0.01
 - `cutto_cut_reel` (`icp`): cuts the reel, about $2
 
-This repo ships `.cursor/mcp.json`, so in Cursor just enable the `cutto` server and ask: "Find customers for this repo with CutTo, then cut a reel for #1." For other clients:
+This repo ships `.cursor/mcp.json` with `cutto` (the ngrok URL) and `cutto-local` (localhost). In Cursor, enable one and ask: "Find customers for this repo with CutTo, then cut a reel for #1." For other clients:
 
 ```json
-{ "mcpServers": { "cutto": { "command": "node", "args": ["/path/to/cutto/src/mcp.mjs"] } } }
+{ "mcpServers": { "cutto": { "url": "https://1a59-192-195-80-44.ngrok-free.app/mcp" } } }
 ```
 
 ## Code
