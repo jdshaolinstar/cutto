@@ -12,7 +12,7 @@
   h1 { font-size:42px; margin:0; letter-spacing:-1px; } h1 span { color:var(--acc); }
   .tag { color:var(--dim); margin:4px 0 24px; }
   textarea { width:100%; min-height:110px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:12px; padding:14px; font:inherit; resize:vertical; }
-  button { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:11px 18px; font:600 15px inherit; cursor:pointer; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:11px 18px; font-family:inherit; font-size:15px; font-weight:600; cursor:pointer; }
   button:disabled { opacity:.5; cursor:wait; }
   .row { display:flex; gap:12px; align-items:center; margin-top:12px; }
   #log { font:12px/1.6 ui-monospace, Menlo, monospace; color:var(--dim); white-space:pre-wrap; margin-top:16px; }
@@ -26,9 +26,13 @@
   .player { position:sticky; top:24px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; }
   .stage { position:relative; aspect-ratio:9/16; background:#000; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; color:var(--dim); }
   .stage video { width:100%; height:100%; object-fit:cover; }
-  .caption { position:absolute; left:8%; right:8%; bottom:22%; text-align:center; font:800 26px/1.15 inherit; background:rgba(0,0,0,.55); padding:10px 12px; border-radius:8px; display:none; }
+  .caption { position:absolute; left:8%; right:8%; bottom:22%; text-align:center; font-family:inherit; font-size:26px; line-height:1.15; font-weight:800; color:#fff; background:rgba(0,0,0,.55); padding:10px 12px; border-radius:8px; display:none; }
   .scenes { font-size:12px; color:var(--dim); margin-top:10px; }
   .market { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; font-size:13px; color:var(--dim); }
+  .controls { display:flex; gap:8px; align-items:center; margin-top:10px; }
+  .controls button { padding:8px 14px; font-size:14px; }
+  .controls .ghost { background:transparent; border:1px solid var(--line); color:var(--fg); }
+  .controls[hidden] { display:none; }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .player { position:static; max-width:380px; margin:0 auto; } }
   .label { display:inline-block; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--acc); margin-bottom:6px; }
 </style>
@@ -52,6 +56,11 @@
     </div>
     <div class="player">
       <div class="stage" id="stage" role="button" aria-label="Play reel"><span>Pick a customer and hit “Cut reel”</span></div>
+      <div class="controls" id="controls" hidden>
+        <button id="playBtn" type="button">▶ Play</button>
+        <button id="stopBtn" type="button" class="ghost">■ Stop</button>
+        <span class="meta" id="pos"></span>
+      </div>
       <div class="scenes" id="scenes"></div>
     </div>
   </div>
@@ -109,6 +118,7 @@ function renderIcps() {
 async function cut(btn) {
   const icp = research.icps.find((x) => x.id === btn.dataset.id);
   document.querySelectorAll("[data-id]").forEach((b) => (b.disabled = true));
+  player?.stop(); player = null; $("controls").hidden = true;
   $("stage").innerHTML = `<span>Cutting reel for ${esc(icp.title)}…</span>`;
   try {
     const reel = await call("/api/reel", { product: research.product, icp });
@@ -117,23 +127,63 @@ async function cut(btn) {
   document.querySelectorAll("[data-id]").forEach((b) => (b.disabled = false));
 }
 
+let player = null;
+
 function play(reel) {
+  player?.stop();
   $("scenes").innerHTML = reel.scenes.map((s, i) => `<div><b>${i + 1}. ${esc(s.onScreenText)}</b> — ${esc(s.voiceover)}</div>`).join("");
-  if (reel.videoUrl) {
-    $("stage").innerHTML = `<video src="${reel.videoUrl}" controls autoplay playsinline></video>`;
-    return;
-  }
-  $("stage").innerHTML = `<video id="v" playsinline muted></video><div class="caption" id="cap"></div>`;
+  $("stage").onclick = null;
+  $("controls").hidden = false;
+  player = reel.videoUrl ? stitchedPlayer(reel) : scenePlayer(reel);
+  player.play();
+}
+
+function setState(playing, label) {
+  $("playBtn").textContent = playing ? "❚❚ Pause" : "▶ Play";
+  $("pos").textContent = label;
+}
+
+function stitchedPlayer(reel) {
+  $("stage").innerHTML = `<video id="v" src="${reel.videoUrl}" playsinline></video>`;
+  const v = $("v");
+  const label = () => `${Math.floor(v.currentTime)}s / ${Math.round(v.duration || 0)}s`;
+  v.ontimeupdate = () => setState(!v.paused, label());
+  v.onended = () => setState(false, "Ended");
+  return {
+    play: () => { v.play(); setState(true, label()); },
+    pause: () => { v.pause(); setState(false, label()); },
+    stop: () => { v.pause(); v.currentTime = 0; setState(false, "Stopped"); },
+    playing: () => !v.paused,
+  };
+}
+
+function scenePlayer(reel) {
+  $("stage").innerHTML = `<video id="v" playsinline muted preload="auto"></video><div class="caption" id="cap"></div>`;
   reel.scenes.forEach((s) => { const p = document.createElement("link"); p.rel = "preload"; p.as = "video"; p.href = s.clipUrl; document.head.appendChild(p); });
   const v = $("v"), cap = $("cap"), audio = new Audio(reel.audioUrl);
-  let i = 0;
-  const next = () => {
-    if (i >= reel.scenes.length) { cap.style.display = "none"; return; }
-    const s = reel.scenes[i++]; v.src = s.clipUrl; cap.textContent = s.onScreenText; cap.style.display = "block"; v.play();
+  const n = reel.scenes.length;
+  let i = 0, playing = false;
+  const load = (k) => { i = k; v.src = reel.scenes[k].clipUrl; cap.textContent = reel.scenes[k].onScreenText; cap.style.display = "block"; };
+  const label = () => `Scene ${Math.min(i + 1, n)} / ${n}`;
+  const ctl = {
+    play() {
+      if (i >= n || v.ended && i === n - 1) { load(0); audio.currentTime = 0; }
+      playing = true; v.play(); if (!audio.ended) audio.play(); setState(true, label());
+    },
+    pause() { playing = false; v.pause(); audio.pause(); setState(false, label()); },
+    stop() { playing = false; v.pause(); audio.pause(); audio.currentTime = 0; load(0); setState(false, "Stopped"); },
+    playing: () => playing,
   };
-  v.onended = next; next(); audio.play();
-  $("stage").onclick = () => { i = 0; audio.currentTime = 0; audio.play(); next(); };
+  v.onended = () => {
+    if (i + 1 < n) { load(i + 1); if (playing) v.play(); setState(playing, label()); }
+    else { playing = false; cap.style.display = "none"; setState(false, "Ended"); }
+  };
+  load(0);
+  return ctl;
 }
+
+$("playBtn").onclick = () => player && (player.playing() ? player.pause() : player.play());
+$("stopBtn").onclick = () => player?.stop();
 
 if (new URLSearchParams(location.search).has("replay")) {
   fetch("/api/replay").then((r) => r.json()).then(({ research: saved, reels }) => {
