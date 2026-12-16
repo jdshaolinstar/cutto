@@ -18,8 +18,8 @@ Built at the Ship an Agent hackathon, San Francisco, December 15, 2026. Track: R
 
 Minimum demo works end to end: description in, 3 ICPs backed by live Glasser data, one reel per click.
 
-- `src/research.mjs`: Runware Gemini proposes ICPs, Glasser verifies them (Apollo people counts, Reddit pain threads, Exa market answer), Gemini writes the final ICPs with evidence. About 35 s, about $0.01 on Glasser.
-- `src/reel.mjs`: Gemini writes 3 scenes, Runware generates 3 Veo 3.1 Lite clips and a Gemini TTS voiceover in parallel. About 45 s, about $0.40 on Runware. If `ffmpeg` is installed, it also stitches one MP4 with captions; otherwise the page plays the clips in sequence with captions over the voiceover.
+- `src/research.mjs`: GPT-5.4 (on Runware) proposes ICPs, Glasser verifies them (Apollo people counts, Reddit pain threads, Exa market answer), GPT-5.4 writes the final ICPs with evidence. About 35 s, about $0.01 on Glasser.
+- `src/reel.mjs`: GPT-5.4 writes 3 scenes, Runware generates 3 Seedance 2.5 Flash clips (720p, 4 s each) and a Gemini TTS voiceover in parallel. About 1.5 min, about $1.85 on Runware. Override models with `CUTTO_TEXT_MODEL` / `CUTTO_VIDEO_MODEL` (Runware AIR ids). If `ffmpeg` is installed, it also stitches one MP4 with captions; otherwise the page plays the clips in sequence with captions over the voiceover.
 - `src/server.mjs` + `public/index.html`: the demo page.
 
 ## Run

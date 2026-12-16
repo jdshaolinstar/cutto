@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { join } from "node:path";
 import { ROOT } from "./env.mjs";
-import { llm, speech, video } from "./runware.mjs";
+import { llm, speech, video, VIDEO_MODEL } from "./runware.mjs";
 
 const exec = promisify(execFile);
 const REELS = join(ROOT, "public", "reels");
@@ -66,7 +66,7 @@ export async function makeReel(product, icp, log = console.log) {
   );
   const scenes = script.scenes.slice(0, 3).map((s) => ({ ...s, seconds: SECONDS }));
 
-  log("Generating 3 clips (Veo 3.1 Lite) and the voiceover (Gemini TTS) on Runware… about 1-2 minutes");
+  log(`Generating 3 clips (${VIDEO_MODEL}) and the voiceover (Gemini TTS) on Runware… about 1-2 minutes`);
   const voiceText = scenes.map((s) => s.voiceover).join(" ");
   const [audioUrl, ...clipUrls] = await Promise.all([
     speech(voiceText),

@@ -60,6 +60,4 @@ B produces this, and C displays it:
 
 ## To decide
 
-- Confirm the track (proposed: Runware + Glasser)
-
-Decided: Node with no dependencies, one static page. Voiceover is Gemini 3.8 Flash TTS on Runware. Script writing is Gemini 3.5 Flash on Runware.
+Decided: track is Runware + Glasser. Node with no dependencies, one static page. Voiceover is Gemini 3.8 Flash TTS on Runware. Script writing is OpenAI GPT-5.4 on Runware. Video is Seedance 2.5 Flash on Runware (~$1.85 per 12 s reel at 720p).

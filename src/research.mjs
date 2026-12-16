@@ -88,21 +88,25 @@ export async function research(description, log = console.log) {
   const final = await llm(
     `Product: ${JSON.stringify(plan.product)}\n\nLive research (Glasser: Apollo people search, Reddit search, Exa web answer):\n` +
       JSON.stringify({ market, marketCitations, perIcp }, null, 1).slice(0, 14000) +
-      `\n\nFor each of the 3 ICPs, write the pain (one sentence, grounded in the Reddit threads), a hook (a punchy 6-10 word opening line for a short video ad aimed at them), ` +
+      `\n\nKeep the 3 ICPs in the same order and with exactly the same titles as in perIcp. For each, write the pain (one sentence, grounded in the Reddit threads), a hook (a punchy 6-10 word opening line for a short video ad aimed at them), ` +
       `and 2-3 evidence items. Each evidence claim must come from the data above, with source being a URL or "Apollo: N people titled X".\n` +
       `Return ONLY JSON: {"icps":[{"title":"","pain":"","hook":"","evidence":[{"claim":"","source":""}]}]}`,
     { json: true },
   );
 
+  const norm = (s) => String(s ?? "").toLowerCase().trim();
   const result = {
     product: plan.product,
     market: market ? { summary: market, citations: marketCitations } : null,
-    icps: final.icps.map((x, i) => ({
-      id: `icp-${i + 1}`,
-      ...x,
-      people: perIcp[i]?.apollo,
-      redditThreads: perIcp[i]?.reddit.posts.slice(0, 3),
-    })),
+    icps: final.icps.map((x, i) => {
+      const data = perIcp.find((p) => norm(p.icp.title) === norm(x.title)) ?? perIcp[i];
+      return {
+        id: `icp-${i + 1}`,
+        ...x,
+        people: data?.apollo,
+        redditThreads: data?.reddit.posts.slice(0, 3),
+      };
+    }),
     glasserTaskUrl: perIcp[0]?.apollo.taskUrl ?? perIcp[0]?.reddit.taskUrl ?? null,
   };
   save("research_result", result);

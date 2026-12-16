@@ -2,6 +2,8 @@ import "./env.mjs";
 import { randomUUID } from "node:crypto";
 
 const URL = "https://api.runware.ai/v1";
+export const TEXT_MODEL = process.env.CUTTO_TEXT_MODEL ?? "openai:gpt@5.4";
+export const VIDEO_MODEL = process.env.CUTTO_VIDEO_MODEL ?? "bytedance:seedance@2.5-flash";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function post(tasks) {
@@ -34,7 +36,7 @@ export async function runTask(task, { timeoutMs = 300000 } = {}) {
 export async function llm(prompt, { json = false } = {}) {
   const r = await runTask({
     taskType: "textInference",
-    model: "google:gemini@3.5-flash",
+    model: TEXT_MODEL,
     messages: [{ role: "user", content: prompt }],
   });
   const text = r.text ?? "";
@@ -55,15 +57,16 @@ export async function speech(text, { voice = "Puck", style = "Confident, warm, u
 }
 
 export async function video(prompt, { seconds = 4, portrait = true } = {}) {
+  const veo = VIDEO_MODEL.startsWith("google:veo");
   const r = await runTask(
     {
       taskType: "videoInference",
-      model: "google:veo@3.1-lite",
+      model: VIDEO_MODEL,
       positivePrompt: prompt,
       width: portrait ? 720 : 1280,
       height: portrait ? 1280 : 720,
       duration: seconds,
-      providerSettings: { google: { generateAudio: false } },
+      ...(veo ? { providerSettings: { google: { generateAudio: false } } } : { settings: { audio: false } }),
     },
     { timeoutMs: 400000 },
   );
