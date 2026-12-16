@@ -2,41 +2,51 @@
 
 **Cut to: your customer.**
 
-CutTo is a marketing video agent for founders. Give it your codebase or a product description. It researches who your customers are, then cuts a short video for each customer type, with voiceover and on-screen text.
+Paste a product description. CutTo finds who actually buys it using live data, then cuts a short vertical video ad for each customer type, with voiceover and captions.
 
-Built at the Ship an Agent hackathon, San Francisco, December 15, 2026. Track: Runware + Glasser (proposed).
+Built at the Ship an Agent hackathon, San Francisco, December 15, 2026. Track: **Runware + Glasser**.
 
 ## How it works
 
-1. **Read** the product from a codebase or description.
-2. **Research** ideal customer profiles (ICPs) with live Glasser data.
-3. **Write** a short script for each ICP.
-4. **Generate** the visuals with Runware.
-5. **Cut** the clips, voiceover and text into a reel.
+1. **Guess** 3 customer types from the description (GPT-5.4 on Runware).
+2. **Check** each one with live data through Glasser:
+   - Apollo people search: how many real people hold those job titles
+   - Reddit search: threads where they describe the problem
+   - Exa answer: a short market read with citations
+3. **Write up** each customer type: pain, hook, and evidence you can click through.
+4. **Direct** a 12-second reel for the one you pick: one specific person, one location, three shots (pain, turn, payoff). Shot prompts are built from structured fields and checked for AI clichés before they go out.
+5. **Generate** three Seedance 2.5 Flash clips and a Gemini TTS voiceover on Runware, in parallel.
+6. **Play** the clips in sequence with captions over the voiceover, with play/pause and stop. If `ffmpeg` is installed, it also stitches one MP4.
 
-## Status
-
-Minimum demo works end to end: description in, 3 ICPs backed by live Glasser data, one reel per click.
-
-- `src/research.mjs`: GPT-5.4 (on Runware) proposes ICPs, Glasser verifies them (Apollo people counts, Reddit pain threads, Exa market answer), GPT-5.4 writes the final ICPs with evidence. About 35 s, about $0.01 on Glasser.
-- `src/reel.mjs`: GPT-5.4 writes 3 scenes, Runware generates 3 Seedance 2.5 Flash clips (720p, 4 s each) and a Gemini TTS voiceover in parallel. About 1.5 min, about $1.85 on Runware. Override models with `CUTTO_TEXT_MODEL` / `CUTTO_VIDEO_MODEL` (Runware AIR ids). If `ffmpeg` is installed, it also stitches one MP4 with captions; otherwise the page plays the clips in sequence with captions over the voiceover.
-- `src/server.mjs` + `public/index.html`: the demo page.
+Research takes about 30 seconds and costs about a cent on Glasser. A reel takes about 2 minutes and costs about $2 on Runware.
 
 ## Run
 
+Needs Node 18+. No dependencies.
+
 ```sh
-npm start            # http://localhost:3000
+cp .env.example .env   # add GLASSER_API_KEY and RUNWARE_API_KEY
+npm start              # http://localhost:3000
 ```
 
-`http://localhost:3000/?replay` reloads the last saved live run without new API calls (labelled as a replay on the page). Raw API responses are saved in `cache/runs/`.
+- `http://localhost:3000/?replay` reloads the last saved live run with no new API calls. The page says it's a replay.
+- Swap models with `CUTTO_TEXT_MODEL` and `CUTTO_VIDEO_MODEL` in `.env` (Runware model ids, e.g. `openai:gpt@5.4-mini`, `bytedance:seedance@2.0-mini`).
+- Raw API responses are saved to `cache/runs/`, generated media to `public/reels/`. Both are git-ignored.
 
-## Start here
+## Code
+
+| File | What it does |
+|---|---|
+| `src/research.mjs` | Customer research: GPT-5.4 + Glasser (Apollo, Reddit, Exa) |
+| `src/reel.mjs` | Shot directing, cliché filter, video and voice generation, optional ffmpeg stitch |
+| `src/glasser.mjs` | Glasser MCP client (search, inspect, run) |
+| `src/runware.mjs` | Runware client (text, video, speech) |
+| `src/server.mjs` | Local server and streaming API for the page |
+| `public/index.html` | The demo page and player |
+
+## Docs
 
 - [AGENTS.md](AGENTS.md): rules for coding agents
 - [Event](shared-docs/EVENT.md): deadline, demo format, judging
-- [Plan](shared-docs/PLAN.md): scope, task split, data shapes
+- [Plan](shared-docs/PLAN.md): scope, tasks, data shapes
 - [Original idea](shared-docs/general%20idea.txt)
-
-## Setup
-
-Copy `.env.example` to `.env` and add your keys.
