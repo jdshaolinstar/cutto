@@ -56,7 +56,7 @@ export async function speech(text, { voice = "Puck", style = "Confident, warm, u
   return r.audioURL;
 }
 
-export async function video(prompt, { seconds = 4, portrait = true } = {}) {
+export async function video(prompt, { seconds = 4, portrait = true, seed } = {}) {
   const veo = VIDEO_MODEL.startsWith("google:veo");
   const r = await runTask(
     {
@@ -66,6 +66,7 @@ export async function video(prompt, { seconds = 4, portrait = true } = {}) {
       width: portrait ? 720 : 1280,
       height: portrait ? 1280 : 720,
       duration: seconds,
+      ...(seed != null ? { seed } : {}),
       ...(veo ? { providerSettings: { google: { generateAudio: false } } } : { settings: { audio: false } }),
     },
     { timeoutMs: 400000 },
