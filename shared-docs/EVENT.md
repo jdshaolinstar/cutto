@@ -3,9 +3,9 @@
 Ship an Agent hackathon. Humanmade, 655 Bryant St, San Francisco. Tuesday, December 15, 2026.
 Event page: https://luma.com/SalesCopilotAI
 
-## Deadline: submit by 7:00 PM
+## Deadline: 8:00 or 8:30 PM
 
-Both organizer emails sent on the day say build from 6:00 to 7:00 PM and submit by 7:00. The event page still says building runs until 8:00. **Work to 7:00 unless an organizer says otherwise.**
+Update at the event: submission moved to 8:00 or 8:30 PM (8:30 most likely). Confirm with an organizer; plan for 8:00.
 
 - One submission per team, through the organizers' Google Form, before presenting
 - All demo and project links must be accessible to judges

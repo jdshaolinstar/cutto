@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CutTo — cut to your customer</title>
+<style>
+  :root { --bg:#0b0b0f; --card:#16161d; --line:#2a2a35; --fg:#f2f2f5; --dim:#9a9aab; --acc:#ff4d2e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:32px 24px 80px; }
+  h1 { font-size:42px; margin:0; letter-spacing:-1px; } h1 span { color:var(--acc); }
+  .tag { color:var(--dim); margin:4px 0 24px; }
+  textarea { width:100%; min-height:110px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:12px; padding:14px; font:inherit; resize:vertical; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:11px 18px; font:600 15px inherit; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .row { display:flex; gap:12px; align-items:center; margin-top:12px; }
+  #log { font:12px/1.6 ui-monospace, Menlo, monospace; color:var(--dim); white-space:pre-wrap; margin-top:16px; }
+  .grid { display:grid; grid-template-columns: 1fr 380px; gap:24px; margin-top:28px; }
+  .icps { display:grid; gap:14px; }
+  .icp { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .icp h3 { margin:0 0 4px; font-size:18px; }
+  .hook { color:var(--acc); font-weight:600; margin:6px 0; }
+  .meta { color:var(--dim); font-size:13px; }
+  .ev { margin:10px 0 12px; padding-left:18px; font-size:13px; } .ev a { color:#8ab4ff; word-break:break-all; }
+  .player { position:sticky; top:24px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; }
+  .stage { position:relative; aspect-ratio:9/16; background:#000; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; color:var(--dim); }
+  .stage video { width:100%; height:100%; object-fit:cover; }
+  .caption { position:absolute; left:8%; right:8%; bottom:22%; text-align:center; font:800 26px/1.15 inherit; background:rgba(0,0,0,.55); padding:10px 12px; border-radius:8px; display:none; }
+  .scenes { font-size:12px; color:var(--dim); margin-top:10px; }
+  .market { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; font-size:13px; color:var(--dim); }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .player { position:static; max-width:380px; margin:0 auto; } }
+  .label { display:inline-block; font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--acc); margin-bottom:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cut<span>To</span></h1>
+  <div class="tag">Cut to: your customer. Describe your product — we find who buys it with live data, then cut a reel for them.</div>
+
+  <textarea id="desc" placeholder="Describe your product…">CutTo is an AI agent for founders: give it your codebase or a product description, it researches your ideal customer profiles with live market data, then automatically generates a short marketing video for each customer type, with voiceover and on-screen text.</textarea>
+  <div class="row">
+    <button id="go">Find my customers</button>
+    <span class="meta">Live data via Glasser (Apollo, Reddit, Exa) · Video, voice and writing via Runware</span>
+  </div>
+  <div id="log"></div>
+
+  <div class="grid" id="results" hidden>
+    <div>
+      <div class="market" id="market" hidden></div>
+      <div class="icps" id="icps" style="margin-top:14px"></div>
+    </div>
+    <div class="player">
+      <div class="stage" id="stage" role="button" aria-label="Play reel"><span>Pick a customer and hit “Cut reel”</span></div>
+      <div class="scenes" id="scenes"></div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+let research = null;
+
+function log(msg) { $("log").textContent += msg + "\n"; }
+
+async function call(url, body) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "", result = null;
+  for (;;) {
+    const { value, done } = await reader.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i; while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line) continue;
+      const m = JSON.parse(line);
+      if (m.type === "log") log(m.msg); else if (m.type === "error") throw new Error(m.msg); else result = m.data;
+    }
+  }
+  return result;
+}
+
+$("go").onclick = async () => {
+  $("go").disabled = true; $("log").textContent = "";
+  try {
+    research = await call("/api/research", { description: $("desc").value });
+    renderIcps();
+  } catch (e) { log("Error: " + e.message); }
+  $("go").disabled = false;
+};
+
+function renderIcps() {
+  $("results").hidden = false;
+  if (research.market) {
+    $("market").hidden = false;
+    $("market").innerHTML = `<div class="label">Market (Exa via Glasser)</div><div>${esc(research.market.summary.slice(0, 700).replace(/\[\d+\]/g, "").replace(/[^.]*$/, ""))}</div>`;
+  }
+  $("icps").innerHTML = research.icps.map((icp) => `
+    <div class="icp">
+      <div class="label">${esc(icp.id)}</div>
+      <h3>${esc(icp.title)}</h3>
+      <div class="meta">${icp.people?.totalPeople ? `${Number(icp.people.totalPeople).toLocaleString()} matching people on Apollo` : ""}${icp.people?.sampleCompanies?.length ? ` · e.g. ${esc(icp.people.sampleCompanies.slice(0,3).join(", "))}` : ""}</div>
+      <div><b>Pain:</b> ${esc(icp.pain)}</div>
+      <div class="hook">“${esc(icp.hook)}”</div>
+      <ul class="ev">${(icp.evidence ?? []).map((e) => `<li>${esc(e.claim)} — ${/^https?:/.test(e.source) ? `<a href="${esc(e.source)}" target="_blank">${esc(e.source)}</a>` : esc(e.source)}</li>`).join("")}</ul>
+      <button data-id="${esc(icp.id)}">Cut reel</button>
+    </div>`).join("");
+  document.querySelectorAll("[data-id]").forEach((b) => (b.onclick = () => cut(b)));
+}
+
+async function cut(btn) {
+  const icp = research.icps.find((x) => x.id === btn.dataset.id);
+  document.querySelectorAll("[data-id]").forEach((b) => (b.disabled = true));
+  $("stage").innerHTML = `<span>Cutting reel for ${esc(icp.title)}…</span>`;
+  try {
+    const reel = await call("/api/reel", { product: research.product, icp });
+    play(reel);
+  } catch (e) { log("Error: " + e.message); }
+  document.querySelectorAll("[data-id]").forEach((b) => (b.disabled = false));
+}
+
+function play(reel) {
+  $("scenes").innerHTML = reel.scenes.map((s, i) => `<div><b>${i + 1}. ${esc(s.onScreenText)}</b> — ${esc(s.voiceover)}</div>`).join("");
+  if (reel.videoUrl) {
+    $("stage").innerHTML = `<video src="${reel.videoUrl}" controls autoplay playsinline></video>`;
+    return;
+  }
+  $("stage").innerHTML = `<video id="v" playsinline muted></video><div class="caption" id="cap"></div>`;
+  reel.scenes.forEach((s) => { const p = document.createElement("link"); p.rel = "preload"; p.as = "video"; p.href = s.clipUrl; document.head.appendChild(p); });
+  const v = $("v"), cap = $("cap"), audio = new Audio(reel.audioUrl);
+  let i = 0;
+  const next = () => {
+    if (i >= reel.scenes.length) { cap.style.display = "none"; return; }
+    const s = reel.scenes[i++]; v.src = s.clipUrl; cap.textContent = s.onScreenText; cap.style.display = "block"; v.play();
+  };
+  v.onended = next; next(); audio.play();
+  $("stage").onclick = () => { i = 0; audio.currentTime = 0; audio.play(); next(); };
+}
+
+if (new URLSearchParams(location.search).has("replay")) {
+  fetch("/api/replay").then((r) => r.json()).then(({ research: saved, reels }) => {
+    if (!saved) return log("No saved run yet.");
+    log("REPLAY: showing the last saved live run (no new API calls).");
+    research = saved; renderIcps();
+    if (reels[0]) { $("stage").innerHTML = `<span>Click to play the saved reel</span>`; $("stage").onclick = () => play(reels[0]); }
+  });
+}
+</script>
+</body>
+</html>

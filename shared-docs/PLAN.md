@@ -22,9 +22,9 @@ Paste a product description, see ICPs found with live data, and play one finishe
 
 | Task | Owner | Status |
 |---|---|---|
-| A. Product input and ICP research (Glasser) | | todo |
-| B. Video, voiceover and final cut (Runware) | | todo |
-| C. Simple page that shows ICPs and plays the reel | | todo |
+| A. Product input and ICP research (Glasser) | both (shared machine) | done |
+| B. Video, voiceover and final cut (Runware) | both (shared machine) | done |
+| C. Simple page that shows ICPs and plays the reel | both (shared machine) | done |
 | D. Slides and submission form | | todo |
 
 A and B can run in parallel. B can start from a handwritten example of the data below.
@@ -61,6 +61,5 @@ B produces this, and C displays it:
 ## To decide
 
 - Confirm the track (proposed: Runware + Glasser)
-- Language and framework
-- Voiceover provider
-- Who owns which task
+
+Decided: Node with no dependencies, one static page. Voiceover is Gemini 3.8 Flash TTS on Runware. Script writing is Gemini 3.5 Flash on Runware.

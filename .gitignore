@@ -9,6 +9,10 @@
 # The useful parts are in shared-docs/EVENT.md
 shared-docs/event info.txt
 
+# Saved API responses and generated media
+cache/
+public/reels/
+
 # Build output
 node_modules/
 dist/

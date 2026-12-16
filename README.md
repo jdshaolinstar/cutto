@@ -16,7 +16,19 @@ Built at the Ship an Agent hackathon, San Francisco, December 15, 2026. Track: R
 
 ## Status
 
-Docs only. No code yet.
+Minimum demo works end to end: description in, 3 ICPs backed by live Glasser data, one reel per click.
+
+- `src/research.mjs`: Runware Gemini proposes ICPs, Glasser verifies them (Apollo people counts, Reddit pain threads, Exa market answer), Gemini writes the final ICPs with evidence. About 35 s, about $0.01 on Glasser.
+- `src/reel.mjs`: Gemini writes 3 scenes, Runware generates 3 Veo 3.1 Lite clips and a Gemini TTS voiceover in parallel. About 45 s, about $0.40 on Runware. If `ffmpeg` is installed, it also stitches one MP4 with captions; otherwise the page plays the clips in sequence with captions over the voiceover.
+- `src/server.mjs` + `public/index.html`: the demo page.
+
+## Run
+
+```sh
+npm start            # http://localhost:3000
+```
+
+`http://localhost:3000/?replay` reloads the last saved live run without new API calls (labelled as a replay on the page). Raw API responses are saved in `cache/runs/`.
 
 ## Start here
 
