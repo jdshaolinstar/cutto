@@ -1,0 +1,28 @@
+Event Page
+AI Hackathon: Ship an Agent · Luma 
+—-------
+
+Idea 👍
+Make a marketing video agent for founders and business people.
+We use Glasser to search for user ICPs(customer types)
+We use runware to generate videos specific customer type…
+
+We have 2 things
+A codebase, some descriptions, ICPs
+The app automatically cuts some videos 
+
+In your code editor, attach the MCP to your codebase or drag a folder into the App,
+The app analyzes the content, along with the ICP gathered information and cuts you a reel.
+Also generates Voice over and Texts….. 
+
+
+—-----------------------------------------------------------
+​5:30 PM – 6:00 PM
+​Arrival, welcome refreshments, networking, team formation, and kickoff.
+​6:00 PM – 8:00 PM
+​Build session, mentorship, collaboration, and product development.
+​8:00 PM – 8:45 PM
+​Live product demos and judging.
+​8:45 PM – 9:00 PM
+​Winners announced, awards ceremony, refreshments, photography, and networking.
+—-------------------------------------------------------------------------------------

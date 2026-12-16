@@ -1,0 +1,20 @@
+# Personal / secrets - never commit
+.docs-private/
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Raw event paste: contains a credit redeem code and a personal ticket link.
+# The useful parts are in shared-docs/EVENT.md
+shared-docs/event info.txt
+
+# Build output
+node_modules/
+dist/
+.next/
+__pycache__/
+.venv/
+out/
+*.log
+.DS_Store
